@@ -14,7 +14,7 @@ Main thread only. One commit per logical change, not per round of feedback. This
 - A later fix to a change that is committed but not pushed is folded into that commit, never added as a new one. Not pushed means `git branch -r --contains <sha>` prints nothing; if it prints a branch, make a new commit instead
 - Fold into HEAD with `git commit --amend`; into an older commit with `git commit --fixup <sha>` then `git rebase --autosquash --autostash <sha>~1`
 - If the fold conflicts, `git rebase --abort` and ask
-- Pushing is the user's step. When commits are ready, give the exact command for the user to run: `! git push <remote> <branch>`. Never retry or work around a denied push
+- Pushing is the user's step. Give the exact command (`! git push <remote> <branch>`) only when the user has confirmed the change is finished or a push is needed to proceed (a CI run), never with a commit or fold report. Never retry or work around a denied push
 - Report each commit or fold in one line (sha, subject)
 
 `.claude/` is outside git: edit it directly and sync it with `hagi sync`.
