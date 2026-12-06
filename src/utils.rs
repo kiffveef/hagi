@@ -278,6 +278,90 @@ pub fn check_version(recorded: &str, current: &str) -> VersionCheck {
     }
 }
 
+/// `TODO.md` is imported into every turn, so its size is paid on every call; counted in characters because it is mostly Japanese
+pub const TODO_MAX_CHARS: usize = 5000;
+/// A single line this long is a log entry, not a task
+pub const TODO_MAX_LINE_CHARS: usize = 400;
+
+/// What the `SessionStart` hook says about an untidy `TODO.md`
+#[derive(Debug, PartialEq)]
+pub struct TodoNotice {
+    /// For the model (`additionalContext`): one line per tripped check, then the fix
+    pub context: String,
+    /// For the user (`systemMessage`): one short Japanese line
+    pub summary: String,
+}
+
+/// Notice when `TODO.md` is oversized or still uses checkboxes; `None` when tidy
+pub fn todo_notice(content: &str) -> Option<TodoNotice> {
+    let total = content.chars().count();
+    let longest = content
+        .lines()
+        .enumerate()
+        .map(|(i, line)| (i + 1, line.chars().count()))
+        .max_by_key(|&(_, len)| len);
+
+    let mut lines = Vec::new();
+    let mut summary = Vec::new();
+
+    let mut size = Vec::new();
+    if total > TODO_MAX_CHARS {
+        size.push(format!("{total} characters (limit {TODO_MAX_CHARS})"));
+        summary.push(format!("{total}文字"));
+    }
+    if let Some((line_no, len)) = longest
+        && len > TODO_MAX_LINE_CHARS
+    {
+        size.push(format!(
+            "line {line_no} is {len} characters (line limit {TODO_MAX_LINE_CHARS})"
+        ));
+        summary.push(format!("{line_no}行目が{len}文字"));
+    }
+    if !size.is_empty() {
+        lines.push(format!(
+            ".claude/TODO.md is too large: {}.",
+            size.join("; ")
+        ));
+    }
+
+    let mut checkboxes = 0;
+    let mut ticked = 0;
+    for line in content.lines() {
+        let item = line.trim_start();
+        if item.starts_with("- [ ]") {
+            checkboxes += 1;
+        } else if item.starts_with("- [x]") || item.starts_with("- [X]") {
+            checkboxes += 1;
+            ticked += 1;
+        }
+    }
+
+    if ticked > 0 {
+        lines.push(format!(
+            "{checkboxes} checkbox items ({ticked} ticked): TODO.md does not use checkboxes; delete the ticked ones, turn the rest into plain bullets."
+        ));
+    } else if checkboxes > 0 {
+        lines.push(format!(
+            "{checkboxes} checkbox items: TODO.md does not use checkboxes; turn them into plain bullets."
+        ));
+    }
+    if checkboxes > 0 {
+        summary.push(format!("チェックボックス{checkboxes}件"));
+    }
+
+    if lines.is_empty() {
+        return None;
+    }
+    lines.push(
+        "TODO.md is imported into every turn. Before other work, suggest tidying it: move decisions, history and measurements to .claude/notes/<topic>.md, keep one line per task, delete finished sub-items, prune Completed."
+            .to_string(),
+    );
+    Some(TodoNotice {
+        context: lines.join("\n"),
+        summary: format!(".claude/TODO.md: {}", summary.join("、")),
+    })
+}
+
 /// Ask a yes/no question; Enter and "y" mean yes
 pub fn confirm(message: &str) -> Result<bool> {
     print!("{} [Y/n]: ", message.yellow());
@@ -375,6 +459,62 @@ mod tests {
         assert_eq!(check_version("garbage", "0.5.0"), VersionCheck::Unrecognized);
         assert_eq!(VersionCheck::TemplatesBehind.fix(), Some("hagi install --refresh"));
         assert_eq!(VersionCheck::UpToDate.fix(), None);
+    }
+
+    #[test]
+    fn test_todo_notice_silent_when_tidy() {
+        assert_eq!(todo_notice(""), None);
+        let at_limit = format!("{}\n", "あ".repeat(TODO_MAX_LINE_CHARS)).repeat(12);
+        assert_eq!(todo_notice(&at_limit), None);
+        let open = "## In Progress\n- (高) task\n  - 配信する\n  - Decide: abandoned or undone?\n";
+        assert_eq!(todo_notice(open), None);
+    }
+
+    #[test]
+    fn test_todo_notice_counts_characters_not_bytes() {
+        // 2,000 Japanese characters are 6,000 bytes but stay under the character limit
+        let japanese = format!("{}\n", "あ".repeat(200)).repeat(10);
+        assert!(japanese.len() > TODO_MAX_CHARS);
+        assert_eq!(todo_notice(&japanese), None);
+    }
+
+    #[test]
+    fn test_todo_notice_reports_total_and_longest_line() {
+        let big = format!("{}\n", "a".repeat(100)).repeat(60);
+        let notice = todo_notice(&big).unwrap();
+        assert!(notice.context.contains("6060 characters (limit 5000)"));
+        assert!(!notice.context.contains("line limit"));
+        assert_eq!(notice.summary, ".claude/TODO.md: 6060文字");
+
+        let long_line = format!("short\n{}\nshort\n", "あ".repeat(TODO_MAX_LINE_CHARS + 1));
+        let notice = todo_notice(&long_line).unwrap();
+        assert!(
+            notice
+                .context
+                .contains("line 2 is 401 characters (line limit 400)")
+        );
+        assert!(!notice.context.contains("(limit 5000)"));
+        assert_eq!(notice.context.lines().count(), 2);
+    }
+
+    #[test]
+    fn test_todo_notice_counts_checkboxes() {
+        let todo = "- task\n  - [x] one\n  - [X] two\n- [ ] three\n  - plain\n";
+        let notice = todo_notice(todo).unwrap();
+        assert!(notice.context.starts_with("3 checkbox items (2 ticked):"));
+        assert_eq!(notice.summary, ".claude/TODO.md: チェックボックス3件");
+        assert_eq!(notice.context.lines().count(), 2);
+    }
+
+    #[test]
+    fn test_todo_notice_untouched_checkboxes_skip_ticked_clause() {
+        let todo = "- task\n  - [ ] one\n  - [ ] two\n";
+        let notice = todo_notice(todo).unwrap();
+        assert!(notice.context.starts_with(
+            "2 checkbox items: TODO.md does not use checkboxes; turn them into plain bullets."
+        ));
+        assert!(!notice.context.contains("ticked"));
+        assert_eq!(notice.summary, ".claude/TODO.md: チェックボックス2件");
     }
 
     #[test]
