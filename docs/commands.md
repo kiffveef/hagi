@@ -69,7 +69,7 @@ git初期化・`.gitignore`・`.mcp.json`シンボリックリンクは行わな
 
 フルインストールと`--refresh`は適用時のhagiバージョンを`.claude/hagi-version`に記録する(`--only`では更新しない)。
 配布されるSessionStart hook(`hooks/check-hagi-version.sh`)は、セッション開始時に`hagi version-check`(隠しサブコマンド)を呼ぶ。この値と現在の`hagi`のマイナーバージョンを比較し、差があれば警告を表示する。hagiの方が新しければ`hagi install --refresh`を、記録の方が新しければ`hagi update`を促す。`hagi`が見つからない場合は何もしない。`hagi status`でも同じ比較結果を確認できる。
-同じhookで`.claude/TODO.md`も確認する。全体が5,000文字を超える、1行が400文字を超える、チェックボックス(`- [ ]`/`- [x]`)が残っている、のいずれかに当てはまると、notesへの移動やチェックボックスの撤去を促す通知をモデルとユーザーに表示する。
+同じhookで`.claude/TODO.md`も確認する。全体が5,000文字を超えるか1行が400文字を超えると、1タスク1行にして残りを`.claude/notes/`へ移すよう促す通知をモデルとユーザーに表示する。
 
 注意点:
 - `settings.local.json`の`hooks`配下の配列(`PreToolUse`、`SessionStart`)はテンプレートで置換される。プロジェクト独自のhookは別のイベント名か`~/.claude/settings.json`に置く

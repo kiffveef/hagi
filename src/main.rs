@@ -60,7 +60,7 @@ enum Commands {
     /// Update hagi itself to the latest release
     Update,
 
-    /// `SessionStart` hook backend: warn when .claude/ was set up by a different hagi minor version or `TODO.md` is oversized or still has checkboxes
+    /// `SessionStart` hook backend: warn when .claude/ was set up by a different hagi minor version or `TODO.md` is oversized
     #[command(hide = true)]
     VersionCheck,
 
