@@ -1,7 +1,7 @@
 # Task Management
 
 **Track tasks in `.claude/TODO.md` only. Edit it directly as work progresses.**
-TODO.md persists across sessions via `hagi sync`, independent of built-in task tools.
+TODO.md persists across sessions via `hagi sync`.
 
 ## Task States
 

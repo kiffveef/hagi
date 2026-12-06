@@ -25,10 +25,6 @@
 
 @instructions/general.md
 
-@instructions/code-style.md
-
-@instructions/coding.md
-
 @instructions/git-workflow.md
 
 @instructions/simplicity.md

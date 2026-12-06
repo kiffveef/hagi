@@ -6,27 +6,6 @@
 git branch --show-current  # if main: create branch first
 ```
 
-## Commit Message
-
-```
-✨ Add user authentication
-
-- JWT認証を実装
-- ログイン/ログアウトエンドポイントを追加
-```
-
-| Icon | Use |
-|------|-----|
-| 🌱 | Initial commit |
-| ✨ | New feature |
-| 🔄 | Update feature |
-| 🐛 | Bug fix |
-| 📝 | Documentation |
-| ♻️ | Refactoring |
-| 🧪 | Tests |
-| 🔧 | Configuration |
-| 🗑️ | Remove |
-
 ## Commit Granularity
 
 Main thread only. One commit per logical change, not per round of feedback. This section overrides the default of committing only on request.
@@ -38,6 +17,4 @@ Main thread only. One commit per logical change, not per round of feedback. This
 - Pushing is the user's step. When commits are ready, give the exact command for the user to run: `! git push <remote> <branch>`. Never retry or work around a denied push
 - Report each commit or fold in one line (sha, subject)
 
-## .claude/
-
-Outside git. Edit directly. Use `hagi sync` to sync.
+`.claude/` is outside git: edit it directly and sync it with `hagi sync`.
