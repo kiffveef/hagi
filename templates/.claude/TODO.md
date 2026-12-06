@@ -3,5 +3,3 @@
 ## In Progress
 
 ## Pending
-
-## Completed
