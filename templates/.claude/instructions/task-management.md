@@ -23,14 +23,14 @@ Skip: single tasks, trivial (<3 steps), conversational requests.
 
 TODO.md is a task list, not a log. It is imported into every turn, so keep it short; a session-start check warns when it grows too large or still has checkboxes.
 
-- One line per task. An In Progress item adds its branch and, when needed, a link to its notes file
+- One line per task, most important first (no priority labels). An In Progress item adds its branch and, when needed, a link to its notes file
 - Remaining steps and open decisions are plain sub-items, no checkboxes. Delete a sub-item when it is done
 - Never write what git already answers (committed, merged, pushed, files changed) or what happened so far
 - Decisions, rejected options, measurements and agent reports go to `.claude/notes/<topic>.md` (not imported). Record a decision or rejection there when the user makes it, so it survives compaction
 - Completed items are one line each
 
 ```
-- (中) Add export command — `feat/export`, notes: `.claude/notes/export.md`
+- Add export command — `feat/export`, notes: `.claude/notes/export.md`
   - CSV escaping for multi-line cells
   - Decide: default delimiter
 ```

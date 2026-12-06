@@ -466,7 +466,7 @@ mod tests {
         assert_eq!(todo_notice(""), None);
         let at_limit = format!("{}\n", "あ".repeat(TODO_MAX_LINE_CHARS)).repeat(12);
         assert_eq!(todo_notice(&at_limit), None);
-        let open = "## In Progress\n- (高) task\n  - 配信する\n  - Decide: abandoned or undone?\n";
+        let open = "## In Progress\n- task\n  - 配信する\n  - Decide: abandoned or undone?\n";
         assert_eq!(todo_notice(open), None);
     }
 
