@@ -1,10 +1,6 @@
 # Git Operations
 
-**Check branch BEFORE editing.** Direct commits to main/master are blocked by hook.
-
-```bash
-git branch --show-current  # if main: create branch first
-```
+Edits and commits on main/master are blocked by hooks: create a branch first (`git switch -c <branch>`).
 
 ## Commit Granularity
 

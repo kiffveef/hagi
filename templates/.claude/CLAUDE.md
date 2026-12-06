@@ -10,7 +10,7 @@
 ## Pre-Work Checklist
 
 **Main thread, before editing files:**
-1. `git branch --show-current` → If on main, create branch first
+1. On main/master, create a branch first (edits there are blocked by hook)
 2. Resume from In Progress in TODO.md if any
 
 ---
