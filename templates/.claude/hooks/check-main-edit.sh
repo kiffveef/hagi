@@ -46,8 +46,10 @@ toplevel=$(cd "$toplevel" 2>/dev/null && pwd -P) || exit 0
 realdir=$(cd "$dir" 2>/dev/null && pwd -P) || exit 0
 path="$realdir${file#"$dir"}"
 
+# .claude/ may itself be the hagi sync repo, whose toplevel then ends in /.claude
 case "$path" in
   "$toplevel"/.claude/*) exit 0 ;;
+  */.claude/*) [[ "$toplevel" == */.claude ]] && exit 0 ;;
 esac
 
 # Exit 1 means not ignored; 0 (ignored) and errors allow
