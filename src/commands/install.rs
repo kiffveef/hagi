@@ -499,7 +499,7 @@ fn install_git_hooks(project_dir: &Path, dry_run: bool) -> Result<()> {
 
         println!("  ✅ {}", "Git hooks installed".green());
         println!("     {}", "- pre-commit: Prevents direct commits to main/master".dimmed());
-        println!("     {}", "- commit-msg: Blocks Claude Code signatures".dimmed());
+        println!("     {}", "- commit-msg: Enforces the subject format, blocks Claude Code signatures".dimmed());
     }
 
     Ok(())
