@@ -331,6 +331,80 @@ fn keep_existing_server_state(template: &mut serde_json::Value, existing: &serde
     }
 }
 
+// ============================================================================
+// Retired Items (removed by `install --refresh`)
+// ============================================================================
+
+/// Skills hagi used to ship; projects installed before their removal still carry the copies
+pub const RETIRED_SKILLS: &[&str] = &["st", "serena"];
+
+/// MCP servers hagi used to ship disabled; an entry the user enabled is theirs and is kept
+pub const RETIRED_MCP_SERVERS: &[&str] = &["memory", "serena"];
+
+/// Delete retired skill directories under `claude_dir/skills/` that the filter covers
+pub fn remove_retired_skills(claude_dir: &Path, dry_run: bool, filter: &InstallFilter) -> Result<()> {
+    for name in RETIRED_SKILLS {
+        let relative = Path::new("skills").join(name);
+        let dir = claude_dir.join(&relative);
+        if !filter.should_include(&relative) || !dir.is_dir() {
+            continue;
+        }
+        if dry_run {
+            println!("{} {}", "Would remove:".yellow(), dir.display());
+            continue;
+        }
+        fs::remove_dir_all(&dir)
+            .with_context(|| format!("Failed to remove {}", dir.display()))?;
+        println!("{} {}", "Removed:".green(), dir.display());
+    }
+    Ok(())
+}
+
+/// Remove retired servers that are still `"disabled": true` from `mcp.json`; untouched if none match
+///
+/// Must run after the template pass with the same filter. It only acts when that pass merged
+/// mcp.json, and the merge backs up any existing file before writing, so that backup already
+/// holds the pre-refresh content. A second backup here would rotate it out (`MAX_BACKUPS` = 1).
+pub fn prune_retired_mcp_servers(mcp_json: &Path, dry_run: bool, filter: &InstallFilter) -> Result<()> {
+    if !filter.should_include(Path::new(MCP_JSON)) || !mcp_json.exists() {
+        return Ok(());
+    }
+    let mut config = utils::read_json_file(mcp_json)?;
+    let removed = remove_disabled_servers(&mut config, RETIRED_MCP_SERVERS);
+    if removed.is_empty() {
+        return Ok(());
+    }
+
+    let label = if dry_run { "Would remove:".yellow() } else { "Removed:".green() };
+    for name in &removed {
+        println!("{} mcpServers.{} from {}", label, name, mcp_json.display());
+    }
+    if dry_run {
+        return Ok(());
+    }
+    utils::write_json_file(mcp_json, &config)
+}
+
+/// Drop `names` from `mcpServers` when they are disabled; returns the names removed
+fn remove_disabled_servers(config: &mut serde_json::Value, names: &[&str]) -> Vec<String> {
+    let Some(servers) = config.get_mut("mcpServers").and_then(|v| v.as_object_mut()) else {
+        return Vec::new();
+    };
+    let mut removed = Vec::new();
+    for name in names {
+        let disabled = servers
+            .get(*name)
+            .and_then(|s| s.get("disabled"))
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
+        if disabled {
+            servers.remove(*name);
+            removed.push((*name).to_string());
+        }
+    }
+    removed
+}
+
 /// Check if a template is created only when missing (never overwritten)
 fn is_create_only(path: &Path) -> bool {
     path == Path::new(TODO_MD)
@@ -516,18 +590,165 @@ mod tests {
 
     #[test]
     fn test_mcp_merge_keeps_enabled_state_of_existing_servers() {
+        // Fixture servers, not the shipped template, so the test survives template changes
+        let mut template = serde_json::json!({
+            "mcpServers": {
+                "enabled": {"disabled": true, "command": "npx"},
+                "absent": {"disabled": true, "command": "npx"}
+            }
+        });
+        let existing = serde_json::json!({"mcpServers": {"enabled": {"command": "npx"}}});
+
+        keep_existing_server_state(&mut template, &existing);
+
+        assert!(template["mcpServers"]["enabled"].get("disabled").is_none());
+        assert_eq!(template["mcpServers"]["absent"]["disabled"], true);
+    }
+
+    #[test]
+    fn test_mcp_merge_keeps_user_servers() {
         let dir = std::env::temp_dir().join(format!("hagi-test-mcp-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         fs::write(
             dir.join(MCP_JSON),
-            r#"{"mcpServers":{"memory":{"command":"npx","args":[]}}}"#,
+            r#"{"mcpServers":{"custom":{"command":"npx","args":[]}}}"#,
         )
         .unwrap();
 
         let merged = copy_config_template(&dir, MCP_JSON);
 
-        assert!(merged["mcpServers"]["memory"].get("disabled").is_none());
-        assert_eq!(merged["mcpServers"]["serena"]["disabled"], true);
+        assert!(merged["mcpServers"]["custom"].is_object());
+        assert!(merged["mcpServers"]["context7"].is_object());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_retired_mcp_server_removed_only_when_disabled() {
+        let mut config = serde_json::json!({
+            "mcpServers": {
+                "memory": {"disabled": true, "command": "npx"},
+                "serena": {"disabled": false, "command": "uvx"},
+                "custom": {"disabled": true, "command": "npx"}
+            },
+            "other": 1
+        });
+
+        let removed = remove_disabled_servers(&mut config, &["memory", "serena"]);
+
+        assert_eq!(removed, vec!["memory".to_string()]);
+        assert!(config["mcpServers"].get("memory").is_none());
+        assert!(config["mcpServers"]["serena"].is_object());
+        assert!(config["mcpServers"]["custom"].is_object());
+        assert_eq!(config["other"], 1);
+    }
+
+    #[test]
+    fn test_retired_mcp_server_without_disabled_is_kept() {
+        let mut config = serde_json::json!({"mcpServers": {"memory": {"command": "npx"}}});
+
+        let removed = remove_disabled_servers(&mut config, &["memory"]);
+
+        assert_eq!(removed, Vec::<String>::new());
+        assert!(config["mcpServers"]["memory"].is_object());
+    }
+
+    #[test]
+    fn test_prune_retired_mcp_servers_leaves_file_alone_when_absent() {
+        let dir = std::env::temp_dir().join(format!("hagi-test-prune-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join(MCP_JSON);
+        let original = r#"{"mcpServers":{"context7":{"command":"npx"}}}"#;
+        fs::write(&target, original).unwrap();
+
+        prune_retired_mcp_servers(&target, false, &InstallFilter::default()).unwrap();
+
+        assert_eq!(fs::read_to_string(&target).unwrap(), original);
+        let backups = fs::read_dir(&dir).unwrap().count();
+        assert_eq!(backups, 1);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_prune_retired_mcp_servers_rewrites_file() {
+        let dir = std::env::temp_dir().join(format!("hagi-test-prune-rw-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join(MCP_JSON);
+        fs::write(
+            &target,
+            r#"{"mcpServers":{"serena":{"disabled":true},"context7":{"command":"npx"}}}"#,
+        )
+        .unwrap();
+
+        prune_retired_mcp_servers(&target, false, &InstallFilter::default()).unwrap();
+
+        let pruned = utils::read_json_file(&target).unwrap();
+        assert!(pruned["mcpServers"].get("serena").is_none());
+        assert!(pruned["mcpServers"]["context7"].is_object());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_refresh_merge_and_prune_keep_pre_refresh_backup() {
+        let dir = std::env::temp_dir().join(format!("hagi-test-prune-bk-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join(MCP_JSON);
+        let original = r#"{"mcpServers":{"memory":{"disabled":true,"command":"npx"}}}"#;
+        fs::write(&target, original).unwrap();
+        let filter = InstallFilter::default();
+
+        // Same order as refresh_project: template merge, then prune
+        copy_config_template(&dir, MCP_JSON);
+        prune_retired_mcp_servers(&target, false, &filter).unwrap();
+
+        assert!(utils::read_json_file(&target).unwrap()["mcpServers"].get("memory").is_none());
+        let backups: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p != &target)
+            .collect();
+        assert_eq!(backups.len(), 1);
+        assert_eq!(fs::read_to_string(&backups[0]).unwrap(), original);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_prune_retired_mcp_servers_honours_filter() {
+        let dir = std::env::temp_dir().join(format!("hagi-test-prune-skip-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let target = dir.join(MCP_JSON);
+        let original = r#"{"mcpServers":{"memory":{"disabled":true}}}"#;
+        fs::write(&target, original).unwrap();
+
+        let skip = InstallFilter::new(Vec::new(), vec![MCP_JSON.to_string()]);
+        prune_retired_mcp_servers(&target, false, &skip).unwrap();
+        let only_skills = InstallFilter::new(vec![Category::Skills], Vec::new());
+        prune_retired_mcp_servers(&target, false, &only_skills).unwrap();
+
+        assert_eq!(fs::read_to_string(&target).unwrap(), original);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_remove_retired_skills() {
+        let dir = std::env::temp_dir().join(format!("hagi-test-skills-{}", std::process::id()));
+        let skills = dir.join("skills");
+        fs::create_dir_all(skills.join("st")).unwrap();
+        fs::write(skills.join("st").join("SKILL.md"), "old").unwrap();
+        fs::create_dir_all(skills.join("design")).unwrap();
+        let filter = InstallFilter::default();
+
+        remove_retired_skills(&dir, true, &filter).unwrap();
+        assert!(skills.join("st").exists());
+
+        let skip = InstallFilter::new(Vec::new(), vec!["skills".to_string()]);
+        remove_retired_skills(&dir, false, &skip).unwrap();
+        let only_config = InstallFilter::new(vec![Category::Config], Vec::new());
+        remove_retired_skills(&dir, false, &only_config).unwrap();
+        assert!(skills.join("st").exists());
+
+        remove_retired_skills(&dir, false, &filter).unwrap();
+        assert!(!skills.join("st").exists());
+        assert!(skills.join("design").exists());
         fs::remove_dir_all(&dir).unwrap();
     }
 

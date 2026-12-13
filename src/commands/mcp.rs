@@ -262,8 +262,6 @@ fn set_server(servers: &mut serde_json::Map<String, Value>, name: &str, disabled
 fn get_server_description(name: &str) -> &'static str {
     match name {
         "context7" => "Library documentation and code examples",
-        "serena" => "Code analysis and semantic search (token-optimized)",
-        "memory" => "Long-term memory (SQLite-vec, local)",
         _ => "Custom MCP server",
     }
 }

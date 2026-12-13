@@ -61,8 +61,7 @@ fd -e backup -X rm
 2. 設定ファイルを確認: `hagi config validate mcp`
 3. 依存関係を確認:
    ```bash
-   node --version  # context7, memory
-   uv --version    # serena
+   node --version  # context7
    ```
 
 ### MCPサーバーが起動しない
@@ -73,33 +72,11 @@ fd -e backup -X rm
 # Node.js (Ubuntu/Debian)
 curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
 sudo apt-get install -y nodejs
-
-# uv
-curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 ### context7 API制限
 
 API keyなしの場合、レート制限がある。`.claude/mcp.json`にAPI keyを設定して解除。
-
-### memory MCP 起動エラー
-
-```bash
-# 手動起動テスト
-npx -y @iachilles/memento@latest
-
-# データディレクトリ確認
-ls -la ~/.local/share/claude-memory/
-```
-
-### .serenaディレクトリが肥大化
-
-serenaのキャッシュ蓄積が原因。
-
-```bash
-du -sh .serena/
-find .serena -type f -mtime +30 -delete
-```
 
 ---
 
@@ -137,8 +114,8 @@ cargo install --git https://github.com/kiffveef/hagi hagi --force
 hagi config validate mcp
 
 # バックアップから復元
-ls -lt ~/.claude/*.backup.* | head -1
-cp ~/.claude/mcp.json.backup.YYYYMMDD_HHMMSS ~/.claude/mcp.json
+ls -lt .claude/*.backup.* | head -1
+cp .claude/mcp.json.backup.YYYYMMDD_HHMMSS .claude/mcp.json
 ```
 
 ### 設定が意図せず上書きされる
@@ -183,7 +160,6 @@ RUST_BACKTRACE=1 hagi install -g
 hagi --version
 cargo --version
 node --version
-uv --version
 ```
 
 Issue作成時はエラーメッセージ全文と環境情報を含めること: https://github.com/kiffveef/hagi/issues
