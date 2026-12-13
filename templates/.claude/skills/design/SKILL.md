@@ -61,11 +61,6 @@ Create and maintain design documents in `.claude/designs/` to preserve design in
    - Use AskUserQuestion for ambiguous requirements
    - Confirm key decisions before documenting
 
-3. **If memory MCP is available, check for related patterns:**
-   - Use `search_nodes` with the topic as query
-   - Filter by entityType: `design_decision`
-   - Display relevant findings if any
-
 ### Step 3: Create/Update Design Document
 
 **Write the design document to `.claude/designs/`.**
@@ -132,37 +127,6 @@ Create and maintain design documents in `.claude/designs/` to preserve design in
 2. **Write document** using the template above
 3. **Display confirmation:** "Design saved to .claude/designs/<filename>"
 
-### Step 4: Memory Storage
-
-**Save to memory for cross-project access.**
-
-**Instructions:**
-
-1. **Check if memory MCP is available**
-2. **IF available, save with:**
-
-```json
-{
-  "entities": [{
-    "name": "<topic>",
-    "entityType": "design_decision",
-    "observations": [
-      "Purpose: <brief purpose>",
-      "Approach: <key approach>",
-      "Key decision: <most important decision>",
-      "Project: <current project name>",
-      "File: .claude/designs/<filename>",
-      "Date: YYYY-MM-DD"
-    ]
-  }]
-}
-```
-
-3. **Display confirmation:**
-   ```
-   Design also saved to memory for cross-project reference.
-   ```
-
 ## Output Format
 
 **After creating/updating design:**
@@ -194,15 +158,8 @@ Next steps:
 - Code documentation (use inline comments/docstrings)
 - API documentation (use dedicated tools)
 
-## Integration with Other Skills
-
-| Skill | Integration |
-|-------|-------------|
-| `/serena` | Code patterns can be documented as design patterns |
-
 ## Notes
 
 - Design documents are stored in `.claude/designs/` (outside git, synced by `hagi sync`)
-- Design decisions are saved to memory when the memory MCP is enabled, for cross-project reference
 - Keep designs concise but complete enough to understand intent later
 - Update status as design progresses: Draft → Approved → Implemented

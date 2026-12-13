@@ -184,7 +184,8 @@ pub fn install_project(dry_run: bool, filter: &InstallFilter) -> Result<()> {
 
 /// Re-apply every hagi-managed file to a project that already has `.claude/`
 ///
-/// Covers all template categories and git hooks. Setup-only steps (git init,
+/// Covers all template categories and git hooks, and removes retired skills and
+/// disabled retired MCP servers. Setup-only steps (git init,
 /// .gitignore, .mcp.json symlink, completion guidance) are left to `hagi install`.
 pub fn refresh_project(dry_run: bool, filter: &InstallFilter) -> Result<()> {
     print_dry_run_header(dry_run);
@@ -202,6 +203,10 @@ pub fn refresh_project(dry_run: bool, filter: &InstallFilter) -> Result<()> {
 
     print_skip_list(&filter.skip);
     apply_templates(&claude_dir, filter, wants_claude_md(filter), dry_run)?;
+    // After the template pass, so neither the copy nor the mcp.json merge brings retired items back;
+    // the prune also relies on that merge's backup of the pre-refresh mcp.json
+    templates::remove_retired_skills(&claude_dir, dry_run, filter)?;
+    templates::prune_retired_mcp_servers(&claude_dir.join(templates::MCP_JSON), dry_run, filter)?;
     apply_hooks_and_version(&project_dir, &claude_dir, dry_run)?;
 
     print_completion(dry_run, "hagi-managed files refreshed successfully!");
@@ -305,7 +310,6 @@ fn update_project_gitignore(project_dir: &Path, dry_run: bool) -> Result<()> {
     let entries = [
         "/.claude/",
         "/.mcp.json",
-        "/.serena/",
     ];
 
     if dry_run {
@@ -376,27 +380,7 @@ fn check_dependencies() -> Vec<String> {
         warnings.push(format!(
             "{}\n  {}\n\n  {}:\n    curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -\n    sudo apt-get install -y nodejs",
             "Node.js not found".red(),
-            "Required for: context7, memory",
-            "Install"
-        ));
-    }
-
-    // uv check
-    if !utils::command_exists("uv") {
-        warnings.push(format!(
-            "{}\n  {}\n\n  {}:\n    curl -LsSf https://astral.sh/uv/install.sh | sh",
-            "uv not found".red(),
-            "Required for: serena MCP",
-            "Install"
-        ));
-    }
-
-    // Python3 check
-    if !utils::command_exists("python3") {
-        warnings.push(format!(
-            "{}\n  {}\n\n  {}:\n    sudo apt-get update\n    sudo apt-get install -y python3 python3-pip",
-            "Python3 not found".red(),
-            "Required for: serena MCP",
+            "Required for: context7",
             "Install"
         ));
     }
@@ -406,7 +390,7 @@ fn check_dependencies() -> Vec<String> {
         warnings.push(format!(
             "{}\n  {}\n\n  {}:\n    sudo apt-get install -y git",
             "Git not found".red(),
-            "Required for: hagi sync, serena MCP",
+            "Required for: hagi sync",
             "Install"
         ));
     }

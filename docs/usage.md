@@ -6,19 +6,9 @@
 
 `hagi install`で`.claude/skills/`に配置される。Claude Code起動時に自動読み込み。
 
-### /st - 構造化思考
-
-複雑な問題を段階的に分析・解決する。文脈に応じてWebSearch、Context7を自動選択し、複数ステップのタスクは`.claude/TODO.md`で追跡。auto memoryで過去パターンを自動検索・保存。
-
-```
-/st データベース設計を最適化する方法
-/st Axum0.7でWebSocket実装
-/st "似た問題" --fresh          # memory検索スキップ
-```
-
 ### /design - 設計文書
 
-設計決定や仕様を`.claude/designs/`に文書化する(memory MCP有効時はパターンも自動保存)。
+設計決定や仕様を`.claude/designs/`に文書化する。
 
 ```
 /design "authentication flow"
@@ -32,15 +22,6 @@
 ```
 /note                    # note-YYYYMMDD-HHMMSS.md
 /note chat-mode.md       # 指定ファイル名
-```
-
-### /serena - コード分析
-
-serenaでコードパターンを検索・分析する(memory MCP有効時は分析結果を自動保存)。
-
-```
-/serena "error handling in async functions"
-/serena "database pooling"
 ```
 
 ### /review - コードレビュー

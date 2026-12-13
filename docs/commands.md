@@ -13,12 +13,11 @@ hagi install --global
 hagi install -g
 ```
 
-`~/.claude/settings.json`にパーミッション設定を配置する。hooks設定は配置しない(hookスクリプトはhagiを導入したプロジェクトにしか無いため)。既存のhooks設定はそのまま残る。依存関係(Node.js、uv、jq)を自動チェックし、不足時は警告を表示する。インストール処理は継続される。
+`~/.claude/settings.json`にパーミッション設定を配置する。hooks設定は配置しない(hookスクリプトはhagiを導入したプロジェクトにしか無いため)。既存のhooks設定はそのまま残る。依存関係(Node.js、jq)を自動チェックし、不足時は警告を表示する。インストール処理は継続される。
 
 | ツール | 必要なMCP | インストール |
 |--------|-----------|-------------|
-| Node.js | context7、memory | `curl -fsSL https://deb.nodesource.com/setup_18.x \| sudo -E bash -` |
-| uv | serena | `curl -LsSf https://astral.sh/uv/install.sh \| sh` |
+| Node.js | context7 | `curl -fsSL https://deb.nodesource.com/setup_18.x \| sudo -E bash -` |
 | jq | .claude/ git保護 | `sudo apt install jq` |
 
 ### プロジェクトセットアップ
@@ -33,7 +32,7 @@ hagi install
 - `.claude/mcp.json` - MCP設定
 - `.claude/settings.local.json` - パーミッション設定
 - `.mcp.json` → `.claude/mcp.json` (シンボリックリンク)
-- `.gitignore` 更新(`/.claude/`, `/.serena/`)
+- `.gitignore` 更新(`/.claude/`)
 - Git hooks(`pre-commit`, `commit-msg`)
 
 非gitリポジトリの場合、自動的に`git init`を実行する。
@@ -189,8 +188,8 @@ hagi mcp disable <SERVER_NAME> [SERVER_NAME...]
 
 ```bash
 # 例
-hagi mcp enable serena memory
-hagi mcp disable serena
+hagi mcp enable context7
+hagi mcp disable context7
 ```
 
 ---

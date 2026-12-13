@@ -9,32 +9,6 @@
       "env": {
         "CONTEXT7_API_KEY": ""
       }
-    },
-    "memory": {
-      "disabled": true,
-      "command": "npx",
-      "args": [
-        "-y",
-        "@iachilles/memento@latest"
-      ],
-      "env": {
-        "MEMORY_DB_PATH": "${XDG_DATA_HOME:-$HOME/.local/share}/claude-memory/memory.db"
-      }
-    },
-    "serena": {
-      "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/oraios/serena",
-        "serena",
-        "start-mcp-server",
-        "--context",
-        "claude-code"
-      ],
-      "disabled": true,
-      "env": {
-        "SERENA_CACHE_DIR": "${XDG_CACHE_HOME:-$HOME/.cache}/serena"
-      }
     }
   }
 }
