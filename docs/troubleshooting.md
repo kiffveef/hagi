@@ -114,8 +114,8 @@ cargo install --git https://github.com/kiffveef/hagi hagi --force
 hagi config validate mcp
 
 # バックアップから復元
-ls -lt ~/.claude/*.backup.* | head -1
-cp ~/.claude/mcp.json.backup.YYYYMMDD_HHMMSS ~/.claude/mcp.json
+ls -lt .claude/*.backup.* | head -1
+cp .claude/mcp.json.backup.YYYYMMDD_HHMMSS .claude/mcp.json
 ```
 
 ### 設定が意図せず上書きされる

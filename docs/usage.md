@@ -95,7 +95,7 @@ hagi install --skip CLAUDE.md --skip instructions
 
 `settings.local.json`で危険コマンドを制限している。
 
-**拒否**: `rm`, `sudo`, `chmod 777`, `git push`(全体), `git reset --hard`, `cat`, `grep`, `find`, `wget`, `.env`書き込み、SSH鍵読み込み
+**拒否**: `rm`, `sudo`, `chmod 777`, `git push`(全体), `git reset --hard`, `wget`, `.env`書き込み、SSH鍵読み込み
 
 **許可**: `cargo`, `git add/commit/status/diff/log/branch/checkout/merge/stash/fetch/tag`, `rg/fd/bat`, `npx/uv`, `curl`, `ls/mkdir/cp/mv`
 
