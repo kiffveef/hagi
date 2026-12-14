@@ -1,6 +1,6 @@
 [package]
 name = "hagi"
-version = "0.9.1"
+version = "0.9.2"
 edition = "2024"
 authors = ["kiffveef"]
 description = "Claude Code setup tool for Rust/Shell environments"
