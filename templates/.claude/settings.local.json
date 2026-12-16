@@ -64,9 +64,7 @@
       "Bash(mkdir:*)",
       "Bash(cp:*)",
       "Bash(mv:*)",
-      "mcp__serena__*",
       "mcp__context7__*",
-      "mcp__memory__*",
       "WebSearch",
       "WebFetch"
     ]
