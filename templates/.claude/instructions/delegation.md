@@ -40,7 +40,7 @@ One `implementer` brief is one module or one screen, not a whole feature or comm
 
 ## Context hygiene
 
-- At a commit or phase boundary, update TODO.md and suggest the user run `/clear` (the next session resumes from TODO.md)
+- At a commit or phase boundary, suggest the user run `/clear` (the next session resumes from TODO.md)
 - Combine checks into one command instead of several calls
 - Do not re-read files already in context
 - Never ask an agent for a transcript or a file listing
