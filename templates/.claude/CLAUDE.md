@@ -1,20 +1,5 @@
 # Project Guidelines
 
-**About This File:**
-- Project-specific rules (overrides `~/.claude/CLAUDE.md`)
-- `instructions/` - Detailed rules via `@instructions/`
-- `TODO.md` - Task tracking across sessions (imported below)
-
----
-
-## Pre-Work Checklist
-
-**Main thread, before editing files:**
-1. On main/master, create a branch first (edits there are blocked by hook)
-2. Resume from In Progress in TODO.md if any
-
----
-
 ## Current Tasks
 
 @TODO.md
