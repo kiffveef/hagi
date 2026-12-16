@@ -36,7 +36,7 @@ while [[ "$rest" =~ $add_re ]]; do
 
   # Block git add .claude/ (a path like templates/.claude/ is fine)
   if [[ "$args" =~ [[:space:]](\./)?\.claude(/|[[:space:]]|$) ]]; then
-    deny '.claude/ is outside git workflow. Edit = done. No git operation needed.\n\n📖 See: .claude/instructions/git-workflow.md'
+    deny '.claude/ is outside git workflow. Edit = done. No git operation needed. Sync it with hagi sync.'
     exit 0
   fi
 

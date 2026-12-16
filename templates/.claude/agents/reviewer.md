@@ -16,6 +16,5 @@ Two modes, chosen by the brief:
 Standing rules:
 
 - Each finding: `path:line`, what breaks and under which input, suggested fix
-- Say plainly when you found nothing. Do not pad
 
 Report in at most 20 lines: verdict first (`ok` / `N findings`), then findings by severity, then checks as pass counts, then what you could not cover.
